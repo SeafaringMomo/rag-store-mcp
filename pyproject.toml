@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kb-mcp"
+version = "0.1.0"
+description = "只读知识库检索 MCP 服务：Milvus 向量 + Neo4j 图 + OpenGauss（LightRAG KV）。"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "RAG team" }]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+]
+
+# 运行集只放“检索 + 传输”必需的包：不引入 openai、不引入任何 embedding 库
+# （向量由调用方生成），不引入 web 框架以外的重依赖。
+dependencies = [
+    "mcp>=2.4,<3",
+    "pymilvus>=2.5,<3",
+    "neo4j>=5,<7",
+    # OpenGauss 走 PG 协议；驱动装在默认集里，否则配置了 DSN 却要重建镜像。
+    "psycopg[binary]>=3.2,<4",
+    "psycopg-pool>=3.2,<4",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2,<3",
+    "python-dotenv>=1,<2",
+    "uvicorn[standard]>=0.30,<1",
+    "starlette>=0.37",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27,<1"]
+
+[project.scripts]
+# 一个入口启动服务：默认 Streamable HTTP，`--transport stdio` 给本地客户端。
+kb-mcp = "kb_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+# src 布局：包在 src/kb_mcp，仓库根目录不 import 任何东西。
+where = ["src"]
+include = ["kb_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    # 连真实 Milvus / Neo4j 的用例。默认跳过：`KB_IT=1 .venv/bin/python -m pytest -m integration`
+    "integration: 需要真实后端（KB_IT=1 时才运行）",
+]
